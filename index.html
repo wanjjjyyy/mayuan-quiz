@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>马原题库 — 刷题</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh; display: flex; justify-content: center;
+    padding: 24px 16px;
+  }
+
+  /* ====== 两栏布局 ====== */
+  .app {
+    display: flex; gap: 20px;
+    width: 100%; max-width: 1000px;
+    align-items: flex-start;
+  }
+
+  /* ====== 主内容区 ====== */
+  .main { flex: 1; min-width: 0; }
+
+  .header { text-align: center; margin-bottom: 18px; }
+  .header h1 { font-size: 24px; color: #1a1a2e; margin-bottom: 2px; }
+  .header .subtitle { font-size: 13px; color: #999; }
+
+  .progress-wrap {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border-radius: 10px; padding: 10px 20px;
+    margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .progress-text { font-size: 13px; color: #888; white-space: nowrap; }
+  .progress-bar {
+    flex: 1; height: 5px; background: #e8e8e8; border-radius: 3px; overflow: hidden;
+  }
+  .progress-bar .fill { height: 100%; background: #4a6cf7; border-radius: 3px; transition: width .3s; }
+
+  .card {
+    background: #fff; border-radius: 14px; padding: 28px 24px 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05); margin-bottom: 14px;
+    min-height: 320px;
+  }
+  .q-num {
+    display: inline-block; background: #4a6cf7; color: #fff;
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-bottom: 14px;
+  }
+  .q-stem { font-size: 17px; line-height: 1.65; color: #1a1a2e; font-weight: 600; margin-bottom: 22px; }
+
+  /* 选项 */
+  .option {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 16px; margin-bottom: 8px;
+    border: 2px solid #e8e8e8; border-radius: 10px;
+    cursor: pointer; transition: all .15s;
+    font-size: 15px; line-height: 1.5; color: #333;
+  }
+  .option:hover:not(.locked) { border-color: #4a6cf7; background: #f8f9ff; }
+  .option .label {
+    flex-shrink: 0; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 13px; font-weight: 700;
+    background: #f0f2f5; color: #666;
+  }
+  .option.selected { border-color: #e74c3c; background: #fef5f5; }
+  .option.selected .label { background: #e74c3c; color: #fff; }
+  .option.correct { border-color: #27ae60; background: #f0faf5; }
+  .option.correct .label { background: #27ae60; color: #fff; }
+  .option.user-correct { border-color: #27ae60; background: #f0faf5; }
+  .option.user-correct .label { background: #27ae60; color: #fff; }
+  .option.locked { cursor: default; pointer-events: none; opacity: .85; }
+  .option.locked:not(.correct):not(.selected):not(.user-correct) { opacity: .5; }
+
+  .feedback {
+    padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    margin-top: 16px; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: #eafaf1; color: #1e7e34; border: 1px solid #a3e4bc; }
+  .feedback.wrong-fb { background: #fef5f5; color: #c0392b; border: 1px solid #f5b7b1; }
+
+  /* 底部按钮 */
+  .bottom-nav {
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .btn {
+    padding: 11px 24px; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s;
+    font-family: inherit;
+  }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn-prev { background: #e8e8e8; color: #555; }
+  .btn-prev:hover:not(:disabled) { background: #ddd; }
+  .btn-next { background: #4a6cf7; color: #fff; }
+  .btn-next:hover:not(:disabled) { background: #3b5de7; }
+  .btn-retry { background: #27ae60; color: #fff; }
+  .btn-retry:hover { background: #219a52; }
+
+  /* ====== 侧栏 ====== */
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: #fff; border-radius: 14px;
+    padding: 20px 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+    position: sticky; top: 24px;
+  }
+  .sidebar-title {
+    font-size: 15px; font-weight: 700; color: #1a1a2e;
+    text-align: center; margin-bottom: 14px;
+  }
+
+  /* 统计 */
+  .stats {
+    display: flex; gap: 8px; margin-bottom: 14px;
+  }
+  .stat-item {
+    flex: 1; text-align: center; padding: 10px 4px;
+    border-radius: 8px; background: #f8f9fb;
+  }
+  .stat-item .s-num { font-size: 22px; font-weight: 700; }
+  .stat-item .s-num.s-green { color: #27ae60; }
+  .stat-item .s-num.s-red { color: #e74c3c; }
+  .stat-item .s-num.s-gray { color: #888; }
+  .stat-item .s-label { font-size: 11px; color: #999; margin-top: 2px; }
+
+  /* 题号网格 */
+  .q-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .q-dot {
+    width: 100%; aspect-ratio: 1;
+    border: 2px solid #ddd; border-radius: 8px;
+    background: #fff;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+    display: flex; align-items: center; justify-content: center;
+    color: #555; font-family: inherit;
+    padding: 0;
+  }
+  .q-dot:hover { border-color: #4a6cf7; color: #4a6cf7; }
+  .q-dot.current { border-color: #4a6cf7; box-shadow: 0 0 0 2px rgba(74,108,247,.25); color: #4a6cf7; }
+  .q-dot.correct-dot { background: #eafaf1; border-color: #a3e4bc; color: #1e7e34; }
+  .q-dot.wrong-dot { background: #fef5f5; border-color: #f5b7b1; color: #c0392b; }
+  .q-dot.unanswered-dot { background: #fff; border-color: #ddd; color: #888; }
+
+  .sidebar-divider { border: none; border-top: 1px solid #eee; margin: 14px 0; }
+
+  .sidebar-footer { text-align: center; }
+  .btn-sidebar { width: 100%; }
+
+  /* 完成弹窗 */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.45); z-index: 1000;
+    justify-content: center; align-items: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; padding: 40px 36px 32px;
+    text-align: center; max-width: 380px; width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,.15);
+    animation: popIn .3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal .m-icon { font-size: 52px; margin-bottom: 14px; }
+  .modal .m-title { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
+  .modal .m-sub { font-size: 14px; color: #888; line-height: 1.6; margin-bottom: 20px; }
+  .modal .m-stats { display: flex; gap: 8px; margin-bottom: 24px; }
+  .modal .m-stat {
+    flex: 1; padding: 12px 6px; border-radius: 10px; background: #f8f9fb;
+  }
+  .modal .m-stat .ms-num { font-size: 24px; font-weight: 700; }
+  .modal .m-stat .ms-num.green { color: #27ae60; }
+  .modal .m-stat .ms-num.red { color: #e74c3c; }
+  .modal .m-stat .ms-label { font-size: 11px; color: #999; margin-top: 2px; }
+  .modal .btn-close {
+    padding: 12px 48px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    background: #4a6cf7; color: #fff; font-family: inherit;
+  }
+  .modal .btn-close:hover { background: #3b5de7; }
+
+  /* 响应式：窄屏时侧栏变底栏 */
+  @media (max-width: 768px) {
+    .app { flex-direction: column-reverse; max-width: 720px; }
+    .sidebar {
+      width: 100%; position: static;
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 10px; padding: 14px;
+    }
+    .sidebar-title { width: 100%; margin-bottom: 6px; }
+    .stats { width: 100%; margin-bottom: 8px; }
+    .q-grid { grid-template-columns: repeat(5, 1fr); flex: 1; }
+    .sidebar-divider { display: none; }
+    .sidebar-footer { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ====== 主内容 ====== -->
+  <div class="main">
+    <div class="header">
+      <h1>马原题库</h1>
+      <div class="subtitle">单选题 · 共 <span id="totalCount">5</span> 题</div>
+    </div>
+
+    <div class="progress-wrap">
+      <span class="progress-text" id="progressText">1 / 5</span>
+      <div class="progress-bar"><div class="fill" id="progressBar" style="width:20%"></div></div>
+      <span class="progress-text" id="scoreText">已答 0 题</span>
+    </div>
+
+    <div class="card" id="card"></div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-prev" id="btnPrev">← 上一题</button>
+      <button class="btn btn-next" id="btnNext">下一题 →</button>
+    </div>
+  </div>
+
+  <!-- ====== 侧栏 ====== -->
+  <aside class="sidebar" id="sidebar">
+    <!-- 侧栏无标题，极简 -->
+
+    <div class="stats" id="statsArea"></div>
+
+    <div class="q-grid" id="qGrid"></div>
+
+    <hr class="sidebar-divider">
+    <div class="sidebar-footer">
+      <button class="btn btn-retry btn-sidebar" id="btnSideRetry">重做</button>
+    </div>
+  </aside>
+</div>
+
+<!-- 完成弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="m-icon">🎉</div>
+    <div class="m-title">恭喜你完成练习！</div>
+    <div class="m-sub" id="modalSub"></div>
+    <div class="m-stats" id="modalStats"></div>
+    <button class="btn-close" id="btnCloseModal">关闭</button>
+  </div>
+</div>
+
+<script>
+// ===== 题目数据 =====
+const QUESTIONS = [
+  {
+    stem: "马克思主义是一个博大精深的科学理论体系，其理论基础是",
+    options: ["剩余价值学说", "马克思主义政治经济学", "马克思主义哲学", "科学社会主义"],
+    answer: 2
+  },
+  {
+    stem: "马克思主义理论从广义上说是",
+    options: [
+      "不仅指马克思恩格斯创立的基本理论、基本观点和学说体系，也包括继承者对它的发展",
+      "无产阶级争取自身解放和整个人类解放的学说体系",
+      "关于无产阶级斗争的性质、目的和解放条件的学说",
+      "列宁创立的基本理论、基本观点和基本方法构成的科学体系"
+    ],
+    answer: 0
+  },
+  {
+    stem: "作为中国共产党和社会主义事业指导思想的马克思主义是指",
+    options: [
+      "不仅指马克思恩格斯创立的基本理论、基本观点和学说体系，也包括继承者对它的发展",
+      "无产阶级争取自身解放和整个人类解放的学说体系",
+      "关于无产阶级斗争的性质、目的和解放条件的学说",
+      "列宁创立的基本理论、基本观点和基本方法构成的科学体系"
+    ],
+    answer: 0
+  },
+  {
+    stem: "马克思主义最重要的理论品质是",
+    options: ["吐故纳新", "科学严谨", "博大精深", "与时俱进"],
+    answer: 3
+  },
+  {
+    stem: "马克思主义产生的经济根源是",
+    options: ["工业革命", "资本主义经济危机", "阶级斗争", "资本主义社会生产力和生产关系的矛盾运动"],
+    answer: 3
+  }
+];
+
+// ========== 洗牌 ==========
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ========== 构建选项打乱的题目 ==========
+function buildShuffledQuestions() {
+  return QUESTIONS.map(q => {
+    const indices = q.options.map((_, i) => i);
+    const shuffledIndices = shuffle(indices);
+    return {
+      stem: q.stem,
+      options: shuffledIndices.map(i => q.options[i]),
+      answer: shuffledIndices.indexOf(q.answer)
+    };
+  });
+}
+
+// ========== 状态 ==========
+const LABELS = ['A', 'B', 'C', 'D'];
+let quiz = buildShuffledQuestions();
+let currentIndex = 0;
+let userAnswers = new Array(quiz.length).fill(null);
+
+function resetState() {
+  quiz = buildShuffledQuestions();
+  currentIndex = 0;
+  userAnswers = new Array(quiz.length).fill(null);
+}
+
+function finishQuiz() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  const correct = userAnswers.filter((a, i) => a === quiz[i].answer).length;
+  const wrong = answered - correct;
+  const pct = answered === 0 ? 0 : Math.round(correct / quiz.length * 100);
+
+  document.getElementById('modalSub').textContent =
+    `共 ${quiz.length} 题，已答 ${answered} 题`;
+
+  document.getElementById('modalStats').innerHTML = `
+    <div class="m-stat">
+      <div class="ms-num green">${correct}</div>
+      <div class="ms-label">正确</div>
+    </div>
+    <div class="m-stat">
+      <div class="ms-num red">${wrong}</div>
+      <div class="ms-label">错误</div>
+    </div>
+    <div class="m-stat">
+      <div class="ms-num">${pct}%</div>
+      <div class="ms-label">正确率</div>
+    </div>
+  `;
+
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+document.getElementById('btnCloseModal').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('show');
+});
+
+// 点击遮罩也可关闭
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+});
+
+// ========== 渲染主卡片 ==========
+function renderCard() {
+  const q = quiz[currentIndex];
+  const choice = userAnswers[currentIndex];
+  const isAnswered = choice !== null;
+
+  let html = '';
+  html += `<span class="q-num">第 ${currentIndex + 1} 题</span>`;
+  html += `<div class="q-stem">${q.stem}</div>`;
+
+  q.options.forEach((opt, i) => {
+    let cls = 'option';
+    if (isAnswered) cls += ' locked';
+    if (isAnswered && i === q.answer) cls += ' correct';
+    if (isAnswered && i === choice && choice === q.answer) cls += ' user-correct';
+    if (isAnswered && i === choice && choice !== q.answer) cls += ' selected';
+    html += `
+      <div class="${cls}" data-index="${i}">
+        <span class="label">${LABELS[i]}</span>
+        <span>${opt}</span>
+      </div>`;
+  });
+
+  if (isAnswered) {
+    const fbCls = choice === q.answer ? 'correct-fb' : 'wrong-fb';
+    const icon = choice === q.answer ? '✅' : '❌';
+    const text = choice === q.answer ? '回答正确！' : '回答错误，';
+    html += `<div class="feedback ${fbCls} show">${icon} ${text}正确答案是 ${LABELS[q.answer]}</div>`;
+  }
+
+  document.getElementById('card').innerHTML = html;
+  updateNav();
+  renderSidebar();
+}
+
+// ========== 底部按钮 ==========
+function updateNav() {
+  const prevBtn = document.getElementById('btnPrev');
+  const nextBtn = document.getElementById('btnNext');
+
+  prevBtn.disabled = currentIndex === 0;
+  nextBtn.textContent = currentIndex === quiz.length - 1 ? '完成练习 →' : '下一题 →';
+}
+
+// ========== 侧栏 ==========
+function renderSidebar() {
+  // 统计
+  const answered = userAnswers.filter(a => a !== null).length;
+  const correct = userAnswers.filter((a, i) => a === quiz[i].answer).length;
+  const wrong = answered - correct;
+  const pct = answered === 0 ? 0 : Math.round(correct / quiz.length * 100);
+
+  document.getElementById('statsArea').innerHTML = `
+    <div class="stat-item">
+      <div class="s-num s-green">${correct}</div>
+      <div class="s-label">正确</div>
+    </div>
+    <div class="stat-item">
+      <div class="s-num s-red">${wrong}</div>
+      <div class="s-label">错误</div>
+    </div>
+    <div class="stat-item">
+      <div class="s-num s-gray">${pct}%</div>
+      <div class="s-label">正确率</div>
+    </div>
+  `;
+
+  // 题号网格
+  let grid = '';
+  for (let i = 0; i < quiz.length; i++) {
+    let cls = 'q-dot';
+    if (i === currentIndex) cls += ' current';
+    const a = userAnswers[i];
+    if (a !== null && a === quiz[i].answer) cls += ' correct-dot';
+    else if (a !== null && a !== quiz[i].answer) cls += ' wrong-dot';
+    else cls += ' unanswered-dot';
+
+    grid += `<button class="${cls}" data-jump="${i}">${i + 1}</button>`;
+  }
+  document.getElementById('qGrid').innerHTML = grid;
+
+  // 进度条
+  document.getElementById('progressText').textContent = `${currentIndex + 1} / ${quiz.length}`;
+  document.getElementById('progressBar').style.width = `${(currentIndex + 1) / quiz.length * 100}%`;
+  document.getElementById('scoreText').textContent = `已答 ${answered} 题`;
+}
+
+// ========== 事件委托 ==========
+
+// 选项点击
+document.getElementById('card').addEventListener('click', (e) => {
+  const optEl = e.target.closest('.option');
+  if (!optEl) return;
+  if (userAnswers[currentIndex] !== null) return;
+  userAnswers[currentIndex] = parseInt(optEl.dataset.index);
+  setTimeout(() => renderCard(), 100);
+});
+
+// 侧栏跳题
+document.getElementById('qGrid').addEventListener('click', (e) => {
+  const dot = e.target.closest('.q-dot');
+  if (!dot) return;
+  currentIndex = parseInt(dot.dataset.jump);
+  renderCard();
+});
+
+// 底部导航
+document.getElementById('btnPrev').addEventListener('click', () => {
+  if (currentIndex > 0) { currentIndex--; renderCard(); }
+});
+document.getElementById('btnNext').addEventListener('click', () => {
+  if (currentIndex < quiz.length - 1) {
+    currentIndex++; renderCard();
+  } else {
+    finishQuiz();
+  }
+});
+
+// 侧栏重做
+document.getElementById('btnSideRetry').addEventListener('click', () => {
+  resetState();
+  document.getElementById('totalCount').textContent = quiz.length;
+  renderCard();
+});
+
+// ========== 启动 ==========
+document.getElementById('totalCount').textContent = quiz.length;
+renderCard();
+</script>
+</body>
+</html>

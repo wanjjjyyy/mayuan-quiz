@@ -1,0 +1,18 @@
+# 大文件 & 非网站文件
+马原题库.pdf
+马原题库_提取.txt
+马原题库_前10页.txt
+马原题库_第1页.docx
+page_*.png
+
+# 代码 & 工具
+*.py
+node_modules/
+package.json
+package-lock.json
+
+# 开发文件
+quiz.html
+questions.js
+gen_docx.js
+pdf2word.py
